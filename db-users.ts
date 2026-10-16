@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import bcrypt from "bcrypt";
 import fetch from "node-fetch";
 import jwt from "jsonwebtoken";
+import { fetchWarehouses } from "./db-warehouse";
 
 dotenv.config();
 
@@ -41,27 +42,15 @@ async function createUser(username: string, password: string, role: "CEO" | "Tea
 
 // Functie om warehouses op te halen en gebruikers te genereren
 async function fetchWarehousesAndCreateUsers() {
-    const API_URL = "https://logimax-api.onrender.com/warehouses/";
-    const API_KEY = "logimax-admin";
 
     try {
-        const response = await fetch(API_URL, {
-            method: "GET",
-            headers: {
-                "Content-Type": "application/json",
-                authorization: API_KEY,
-            },
-        });
-
-        if (!response.ok) {
-            throw new Error(`Failed to fetch warehouses: ${response.statusText}`);
-        }
-
-        const warehouses = await response.json();
+        const warehouses = await fetchWarehouses();
 
         await clearUsers();
 
         await createUser("jannespeeters@logimax.com", "password123", "CEO", warehouses.map((wh: any) => wh.warehouse_id));
+        await createUser("admin@logimax.com", "admin", "CEO", warehouses.map((wh: any) => wh.warehouse_id));
+        await createUser("teamleader@logimax.com", "teamleader", "CEO", warehouses.map((wh: any) => wh.warehouse_id));
 
         for (const warehouse of warehouses) {
             const teamLeader = warehouse.employees.find(
